@@ -11,6 +11,11 @@ const Server = require('../models/Server').default
 const Variable = require('../models/Variable').default
 const WelcomeMessage = require('../models/WelcomeMessage').default
 
+const TUMULTE_ROLES = {
+    '185464480346537984': { tumulte_bonta: 'ID_ROLE_BONTA_657', tumulte_brakmar: 'ID_ROLE_BRAKMAR_657' }, // Discord RP
+    '1113468001379962880': { tumulte_bonta: '1575267190129557644', tumulte_brakmar: '1575267316688494683' }, // Discord test
+};
+
 module.exports = {
 public: false,
     opts: {}, data: new SlashCommandBuilder()
@@ -58,6 +63,9 @@ public: false,
             .setName('roles')
             .setDescription('Afficher les rôles autres configurés - Discord RP'))
         .addSubcommand(subcommand => subcommand
+            .setName('tumulte')
+            .setDescription('Affiche les boutons pour choisir son camp Tumulte-657'))
+        .addSubcommand(subcommand => subcommand
             .setName('debug')
             .setDescription('Affiche la configuration actuelle - Discord RP'))
 
@@ -70,6 +78,7 @@ public: false,
             list: () => this.listServers(interaction),
             rp: () => this.listRP(interaction),
             roles: () => this.listRoles(interaction),
+            tumulte: () => this.listTumulte(interaction),
             debug: () => this.debugAdmin(interaction),
             default: () => interaction.reply({content: 'Commande inconnue !', ephemeral: true})
         }
@@ -77,6 +86,11 @@ public: false,
         const command = commands[subCommand] || commands.default
         await command()
     }, async executeButton(interaction, buttonName) {
+        if (buttonName === 'tumulte_bonta' || buttonName === 'tumulte_brakmar') {
+            await this.chooseTumulte(interaction, buttonName)
+            return;
+        }
+
         const rolesRP = ['horskrosmoz', 'hrp', 'event_server', 'event_all', 'rp_server', 'rp_all', 'international', 'calendrier_snowy'];
         if (rolesRP.includes(buttonName)) {
             await this.addRemoveRP(interaction, buttonName)
@@ -470,7 +484,7 @@ public: false,
             .setLabel('Access the INT. channel. EN/ES/PT/Other')
             .setStyle(ButtonStyle.Secondary), new ButtonBuilder()
             .setCustomId('server-calendrier_snowy')
-            .setLabel('Ami(e) de Snowy')
+            .setLabel('Ami(e) de Flaky')
             .setStyle(ButtonStyle.Secondary))
 
         await interaction.channel.send({
@@ -508,5 +522,46 @@ public: false,
         }
 
         return "error"
+    },
+    async listTumulte(interaction) {
+        const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('server-tumulte_bonta')
+                .setLabel('Bonta-657')
+                .setStyle(ButtonStyle.Primary),
+            new ButtonBuilder()
+                .setCustomId('server-tumulte_brakmar')
+                .setLabel('Brâkmar-657')
+                .setStyle(ButtonStyle.Danger)
+        )
+
+        await interaction.channel.send({
+            content: '**Choisis ton camp pour Tumulte-657 !**',
+            components: [row]
+        })
+        await interaction.reply({content: 'Voilà !', ephemeral: true})
+    },
+    async chooseTumulte(interaction, buttonName) {
+        await interaction.deferReply({ephemeral: true})
+
+        const campIds = TUMULTE_ROLES[interaction.guild.id]
+        const targetRoleId = campIds?.[buttonName]
+        const targetRole = targetRoleId ? interaction.guild.roles.cache.get(targetRoleId) : null
+
+        if (!targetRole) {
+            debugMessage(interaction.guild, `Configuration Tumulte-657 manquante pour ${buttonName}`)
+            await interaction.editReply({content: 'Aucun rôle trouvé ! Contactez un admin'})
+            return
+        }
+
+        const freshMember = await interaction.guild.members.fetch(interaction.user.id).catch(() => interaction.member)
+        if (freshMember.roles.cache.has(campIds.tumulte_bonta) || freshMember.roles.cache.has(campIds.tumulte_brakmar)) {
+            await interaction.editReply({content: "Tu as déjà choisi ton camp, impossible d'en changer !"})
+            return
+        }
+
+        await freshMember.roles.add(targetRole)
+        await interaction.editReply({content: `Tu as rejoint le camp **${targetRole.name}** !`})
+        debugMessage(interaction.guild, `Rôle ${targetRole.name} ajouté par ${interaction.user.tag}`)
     }
 }
