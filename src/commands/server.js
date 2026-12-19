@@ -91,7 +91,7 @@ public: false,
             return;
         }
 
-        const rolesRP = ['horskrosmoz', 'hrp', 'event_server', 'event_all', 'rp_server', 'rp_all', 'international', 'calendrier_snowy'];
+        const rolesRP = ['horskrosmoz', 'hrp', 'event_server', 'event_all', 'rp_server', 'rp_all', 'international', 'calendrier_snowy', 'tumulte_657'];
         if (rolesRP.includes(buttonName)) {
             await this.addRemoveRP(interaction, buttonName)
             return;
@@ -392,6 +392,7 @@ public: false,
     }, async addRemoveRP(interaction, buttonName) {
 
         let roleKey = null
+        let roleID = null
 
         switch (buttonName) {
             case 'rp_all':
@@ -422,10 +423,15 @@ public: false,
                 roleKey = 'role_calendrier_snowy'
                 break
             }
+            case 'tumulte_657':
+                roleID = '1583841941332697128';
+                break;
         }
 
-        let roleID = await Variable.findOne({where: {name: roleKey}})
-        roleID = roleID?.data ?? null
+        if (!roleID && roleKey) {
+           roleID = await Variable.findOne({where: {name: roleKey}})
+           roleID = roleID?.data ?? null
+        }
 
         console.log("Role ID " + roleID)
 
@@ -473,19 +479,32 @@ public: false,
         // Rôle Play
         const rowAjouter = new ActionRowBuilder()
 
-        rowAjouter.addComponents(new ButtonBuilder()
+        rowAjouter.addComponents(
+            new ButtonBuilder()
             .setCustomId('server-hrp')
             .setLabel("Accéder au canal HRP (discussions autour d'Ankama)")
-            .setStyle(ButtonStyle.Secondary), new ButtonBuilder()
+            .setStyle(ButtonStyle.Secondary), 
+
+            new ButtonBuilder()
             .setCustomId('server-horskrosmoz')
             .setLabel('Accéder au forum Hors Krosmoz (discussions générales)')
-            .setStyle(ButtonStyle.Secondary), new ButtonBuilder()
+            .setStyle(ButtonStyle.Secondary), 
+
+            new ButtonBuilder()
             .setCustomId('server-international')
             .setLabel('Access the INT. channel. EN/ES/PT/Other')
-            .setStyle(ButtonStyle.Secondary), new ButtonBuilder()
+            .setStyle(ButtonStyle.Secondary), 
+
+            new ButtonBuilder()
             .setCustomId('server-calendrier_snowy')
             .setLabel('Ami(e) de Flaky')
-            .setStyle(ButtonStyle.Secondary))
+            .setStyle(ButtonStyle.Secondary),
+
+             new ButtonBuilder()
+            .setCustomId('server-tumulte_657')
+            .setLabel('Tumulte 657 DT')
+            .setStyle(ButtonStyle.Secondary)
+        )
 
         await interaction.channel.send({
             content: '**Rôles supplémentaires**', components: [rowAjouter]
